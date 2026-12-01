@@ -486,6 +486,44 @@ steps:
 	assert.Equal(t, want, string(got))
 }
 
+func TestGeneratePipelineMergesStepsWithSameGroup(t *testing.T) {
+	steps := []Step{
+		{Group: "tests", Label: "unit", Command: "make unit"},
+		{Label: "lint", Command: "make lint"},
+		{Group: "deploy", Label: "staging", Command: "make staging"},
+		{Group: "tests", Label: "integration", Command: "make integration"},
+		{Group: "deploy", Label: "prod", Command: "make prod"},
+	}
+
+	pipeline, err := generatePipeline(steps, Plugin{})
+
+	require.NoError(t, err)
+	defer os.Remove(pipeline.Name())
+
+	got, err := ioutil.ReadFile(pipeline.Name())
+	require.NoError(t, err)
+
+	want :=
+		`steps:
+- group: tests
+  steps:
+  - label: unit
+    command: make unit
+  - label: integration
+    command: make integration
+- label: lint
+  command: make lint
+- group: deploy
+  steps:
+  - label: staging
+    command: make staging
+  - label: prod
+    command: make prod
+`
+
+	assert.Equal(t, want, string(got))
+}
+
 func TestGeneratePipelineWithNoSteps(t *testing.T) {
 	steps := []Step{}
 

@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.6.10]
+
+### Changed
+- Watched steps that share a `group` label are emitted as one group step, placed where
+  the first of them would be. Each step was previously wrapped in its own group, and
+  Buildkite does not merge same-label groups within one upload, so they showed as
+  separate groups with the same name.
+
 ## [2.6.9]
 
 ### Added
