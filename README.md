@@ -325,8 +325,14 @@ steps:
 #### `group` (optional)
 
 Puts the step inside a [group step](https://buildkite.com/docs/pipelines/group-step).
-Steps that share a `group` label are emitted together as one group, placed where the
-first of them would be, and only the steps whose paths matched appear in it.
+Steps that share a `group` label are emitted together as one group containing only the
+steps this upload emits, placed where the first of them would be. Later members move up
+with it, which changes their creation order, and so their run order within an `ordered`
+`concurrency_group`.
+
+`group` is only a label: the group has no `key`, `depends_on`, `if` or `notify` of its
+own, so nothing can depend on it. Groups are merged only within this plugin's upload;
+a same-label group elsewhere in the build stays separate.
 
 ```yaml
 - path: services/api/

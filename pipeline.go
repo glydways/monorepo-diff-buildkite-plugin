@@ -25,15 +25,10 @@ func (WaitStep) MarshalYAML() (interface{}, error) {
 	}, nil
 }
 
+// MarshalYAML marshals the step's own fields; groupSteps wraps grouped steps.
 func (s Step) MarshalYAML() (interface{}, error) {
-	if s.Group == "" {
-		type Alias Step
-		return (Alias)(s), nil
-	}
-
-	label := s.Group
-	s.Group = ""
-	return Group{Label: label, Steps: []Step{s}}, nil
+	type Alias Step
+	return (Alias)(s), nil
 }
 
 func (g Group) MarshalYAML() (interface{}, error) {

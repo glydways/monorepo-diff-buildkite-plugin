@@ -118,6 +118,33 @@ steps:
 EOM
 }
 
+@test "Pipeline merges matched steps that share a group label" {
+  export BUILDKITE_PLUGINS='[{
+    "github.com/glydways/monorepo-diff-buildkite-plugin": {
+      "diff": "echo api/x web/y",
+      "watch": [
+        { "path": "api/", "config": { "group": "tests", "command": "test-api" } },
+        { "path": "docs/", "config": { "group": "tests", "command": "test-docs" } },
+        { "path": "api/", "config": { "command": "lint" } },
+        { "path": "web/", "config": { "group": "tests", "command": "test-web" } }
+      ]
+    }
+  }]'
+
+  run $PWD/hooks/command
+
+  assert_success
+  refute_output --partial "test-docs"
+  assert_output --partial << EOM
+steps:
+- group: tests
+  steps:
+  - command: test-api
+  - command: test-web
+- command: lint
+EOM
+}
+
 @test "Pipeline is generated with notifications" {
   export BUILDKITE_BRANCH="go-rewrite"
   export BUILDKITE_MESSAGE="some message"

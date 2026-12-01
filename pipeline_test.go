@@ -492,10 +492,15 @@ func TestGeneratePipelineMergesStepsWithSameGroup(t *testing.T) {
 		{Label: "lint", Command: "make lint"},
 		{Group: "deploy", Label: "staging", Command: "make staging"},
 		{Group: "tests", Label: "integration", Command: "make integration"},
-		{Group: "deploy", Label: "prod", Command: "make prod"},
+		{Group: "deploy", Trigger: "prod-deploy", Build: Build{Message: "deploy"}},
 	}
 
-	pipeline, err := generatePipeline(steps, Plugin{})
+	plugin := Plugin{
+		Wait:  true,
+		Hooks: []HookConfig{{Command: "echo done"}},
+	}
+
+	pipeline, err := generatePipeline(steps, plugin)
 
 	require.NoError(t, err)
 	defer os.Remove(pipeline.Name())
@@ -517,8 +522,11 @@ func TestGeneratePipelineMergesStepsWithSameGroup(t *testing.T) {
   steps:
   - label: staging
     command: make staging
-  - label: prod
-    command: make prod
+  - trigger: prod-deploy
+    build:
+      message: deploy
+- wait: null
+- command: echo done
 `
 
 	assert.Equal(t, want, string(got))
