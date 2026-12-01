@@ -25,15 +25,43 @@ func (WaitStep) MarshalYAML() (interface{}, error) {
 	}, nil
 }
 
+// MarshalYAML marshals the step's own fields; groupSteps wraps grouped steps.
 func (s Step) MarshalYAML() (interface{}, error) {
-	if s.Group == "" {
-		type Alias Step
-		return (Alias)(s), nil
+	type Alias Step
+	return (Alias)(s), nil
+}
+
+func (g Group) MarshalYAML() (interface{}, error) {
+	type Alias Group
+	return (Alias)(g), nil
+}
+
+// groupSteps emits all steps sharing a group label as a single group step, at
+// the position of the first one, since Buildkite does not merge same-label
+// groups within one upload.
+func groupSteps(steps []Step) []yaml.Marshaler {
+	out := make([]yaml.Marshaler, 0, len(steps))
+	groups := map[string]*Group{}
+
+	for _, step := range steps {
+		if step.Group == "" {
+			out = append(out, step)
+			continue
+		}
+
+		label := step.Group
+		step.Group = ""
+		if g, ok := groups[label]; ok {
+			g.Steps = append(g.Steps, step)
+			continue
+		}
+
+		g := &Group{Label: label, Steps: []Step{step}}
+		groups[label] = g
+		out = append(out, g)
 	}
 
-	label := s.Group
-	s.Group = ""
-	return Group{Label: label, Steps: []Step{s}}, nil
+	return out
 }
 
 func (n PluginNotify) MarshalYAML() (interface{}, error) {
@@ -277,11 +305,7 @@ func generatePipeline(steps []Step, plugin Plugin) (*os.File, error) {
 		return nil, fmt.Errorf("could not create temporary pipeline file: %v", err)
 	}
 
-	yamlSteps := make([]yaml.Marshaler, len(steps))
-
-	for i, step := range steps {
-		yamlSteps[i] = step
-	}
+	yamlSteps := groupSteps(steps)
 
 	if plugin.Wait {
 		yamlSteps = append(yamlSteps, WaitStep{})
